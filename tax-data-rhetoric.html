@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>One Dataset. Two Opposite Conclusions. — IRS Tax Data Rhetoric</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: Georgia, 'Times New Roman', serif;
+    background: #f8f7f4;
+    color: #0f172a;
+    line-height: 1.6;
+  }
+
+  .page {
+    max-width: 900px;
+    margin: 0 auto;
+    padding-bottom: 60px;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    background: #1e293b;
+    color: #f1f5f9;
+    padding: 36px 40px 30px;
+    border-bottom: 5px solid #c2410c;
+  }
+  .header .eyebrow {
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #94a3b8;
+    margin-bottom: 10px;
+    font-family: sans-serif;
+  }
+  .header h1 {
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.25;
+    margin-bottom: 12px;
+  }
+  .header p {
+    font-size: 15px;
+    color: #cbd5e1;
+    line-height: 1.65;
+  }
+
+  /* ── SECTIONS ── */
+  .section { padding: 28px 40px 0; }
+  .section-label {
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #94a3b8;
+    margin-bottom: 14px;
+    font-family: sans-serif;
+  }
+  .divider {
+    border: none;
+    border-top: 2px solid #e2e8f0;
+    margin: 0 40px;
+  }
+
+  /* ── TOGGLE BUTTONS ── */
+  .toggle-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+  }
+  .toggle-btn {
+    padding: 10px 20px;
+    border-radius: 6px;
+    border: 2px solid #cbd5e1;
+    background: #fff;
+    color: #1e293b;
+    font-family: Georgia, serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .18s;
+  }
+  .toggle-btn.active-a {
+    background: #c2410c;
+    border-color: #c2410c;
+    color: #fff;
+  }
+  .toggle-btn.active-b {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+    color: #fff;
+  }
+
+  /* ── THESIS CARD ── */
+  .thesis-card {
+    border-radius: 8px;
+    padding: 18px 22px;
+    margin-top: 18px;
+    border-left-width: 5px;
+    border-left-style: solid;
+  }
+  .thesis-card .thesis-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+    font-family: sans-serif;
+    font-weight: 700;
+  }
+  .thesis-card p {
+    font-size: 15px;
+    line-height: 1.7;
+    font-style: italic;
+  }
+
+  /* ── CHART PANEL ── */
+  .chart-panel { margin-top: 24px; }
+  .chart-title {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .chart-source {
+    font-size: 11px;
+    color: #94a3b8;
+    margin-bottom: 16px;
+    font-family: sans-serif;
+  }
+  .chart-note {
+    font-size: 13px;
+    color: #475569;
+    margin-bottom: 20px;
+    line-height: 1.65;
+    font-family: sans-serif;
+  }
+  .chart-footnote {
+    font-size: 11px;
+    color: #94a3b8;
+    margin-top: 10px;
+    line-height: 1.6;
+    font-family: sans-serif;
+    font-style: italic;
+  }
+  .chart-wrap {
+    position: relative;
+    width: 100%;
+  }
+  canvas { max-width: 100%; }
+
+  /* ── CHART SECTIONS (show/hide) ── */
+  #panel-a, #panel-b { display: none; }
+  #panel-a.visible, #panel-b.visible { display: block; }
+
+  /* ── MANIPULATION CARDS ── */
+  .manip-grid { display: grid; gap: 10px; margin-top: 4px; }
+  .manip-item {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 12px 16px;
+  }
+  .manip-num {
+    min-width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    font-family: sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .manip-text {
+    font-size: 13px;
+    line-height: 1.65;
+    color: #334155;
+    font-family: sans-serif;
+  }
+
+  /* ── SCHOLARLY CARDS ── */
+  .scholar-grid { display: grid; gap: 16px; }
+  .scholar-card {
+    border-radius: 8px;
+    padding: 16px 20px;
+    border-left-width: 4px;
+    border-left-style: solid;
+  }
+  .scholar-card h3 {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    font-family: sans-serif;
+  }
+  .scholar-card p {
+    font-size: 13px;
+    line-height: 1.75;
+    color: #1e293b;
+    margin-bottom: 8px;
+    font-family: sans-serif;
+  }
+  .scholar-cite {
+    font-size: 11px;
+    color: #94a3b8;
+    font-style: italic;
+    font-family: sans-serif;
+  }
+
+  /* ── SOURCES TOGGLE ── */
+  .sources-btn {
+    background: none;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 8px 16px;
+    font-family: Georgia, serif;
+    font-size: 12px;
+    cursor: pointer;
+    color: #1e293b;
+    letter-spacing: 1px;
+  }
+  .sources-btn:hover { background: #f1f5f9; }
+  #sources-panel {
+    display: none;
+    margin-top: 12px;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 16px 20px;
+    font-size: 12px;
+    line-height: 1.9;
+    color: #475569;
+    font-family: sans-serif;
+  }
+  #sources-panel.visible { display: block; }
+  #sources-panel a { color: #1d4ed8; }
+
+  .disclaimer {
+    font-size: 11px;
+    color: #94a3b8;
+    font-style: italic;
+    line-height: 1.7;
+    font-family: sans-serif;
+    padding: 32px 40px 0;
+  }
+
+  @media (max-width: 600px) {
+    .header, .section, .divider { padding-left: 20px; padding-right: 20px; }
+    .header { padding: 24px 20px 20px; }
+    .divider { margin-left: 20px; margin-right: 20px; }
+    .disclaimer { padding: 24px 20px 0; }
+    .header h1 { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- HEADER -->
+  <div class="header">
+    <p class="eyebrow">Data Rhetoric Lab · IRS Statistics of Income</p>
+    <h1>One Dataset. Two Opposite Conclusions.</h1>
+    <p>How the same IRS tax data is used — selectively — to argue that the wealthy pay far too much,
+    or far too little. Both charts below use real numbers. The difference is which numbers are shown.</p>
+  </div>
+
+  <!-- NARRATIVE TOGGLE -->
+  <div class="section">
+    <p class="section-label">Select a narrative frame</p>
+    <div class="toggle-row">
+      <button class="toggle-btn active-a" id="btn-a" onclick="setNarrative('a')">
+        Narrative A — The Top 1% Carry the Load
+      </button>
+      <button class="toggle-btn" id="btn-b" onclick="setNarrative('b')">
+        Narrative B — The Ultra-Wealthy Escape Real Tax Rates
+      </button>
+    </div>
+  </div>
+
+  <!-- THESIS CARD -->
+  <div class="section">
+    <div class="thesis-card" id="thesis-card"
+      style="background:#fff7ed; border-color:#c2410c; border-left-color:#c2410c;">
+      <p class="thesis-label" id="thesis-label" style="color:#c2410c;">Rhetorical thesis</p>
+      <p id="thesis-text">"The wealthiest Americans shoulder a wildly disproportionate share of the federal
+      income tax burden. The top 1% pay more than the entire bottom 90% combined — clear evidence the
+      system is already highly progressive."</p>
+    </div>
+  </div>
+
+  <!-- CHART AREA -->
+  <div class="section">
+    <p class="section-label">The Chart They Show You</p>
+    <p class="chart-note" id="chart-note">
+      Chart focuses exclusively on SHARE of federal income taxes paid. By this lens, the top 1% pays
+      40.4% of all federal income taxes while earning 22.4% of income — they pay in more than double
+      their income share.
+    </p>
+
+    <!-- Panel A: two charts for conservative narrative -->
+    <div id="panel-a" class="visible">
+      <div class="chart-panel">
+        <p class="chart-title">Share of Federal Income Tax Paid vs. Share of AGI Earned — Tax Year 2022</p>
+        <p class="chart-source">Source: IRS Statistics of Income, Tax Foundation analysis</p>
+        <div class="chart-wrap" style="height:300px;">
+          <canvas id="chartShareBars"></canvas>
+        </div>
+      </div>
+      <div class="chart-panel" style="margin-top:32px;">
+        <p class="chart-title">Top 1%'s Share of Federal Income Taxes Has Risen Since 2001</p>
+        <p class="chart-source">Source: IRS SOI Historical Data, Tax Foundation</p>
+        <div class="chart-wrap" style="height:240px;">
+          <canvas id="chartTrend"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel B: effective rates chart -->
+    <div id="panel-b">
+      <div class="chart-panel">
+        <p class="chart-title">Effective Tax Rates by Income Group — Federal Income Tax Alone vs. All Taxes</p>
+        <p class="chart-source">Sources: IRS SOI; Saez & Zucman (2019); Treasury Dept (2021); ITEP State & Local data; ProPublica IRS records analysis</p>
+        <div class="chart-wrap" style="height:340px;">
+          <canvas id="chartRates"></canvas>
+        </div>
+        <p class="chart-footnote">
+          *Forbes 400 federal income tax rate (~8%) reflects realized income only; ProPublica analysis of
+          actual tax records found top families paid ~16–22% on reported AGI. The ultra-low figure emerges
+          when wealth accumulation (unrealized gains) is included as the denominator.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MANIPULATION EXPOSED -->
+  <div class="section" style="padding-top:32px;">
+    <hr class="divider" style="margin:0 0 28px; border:none; border-top:2px solid #e2e8f0;" />
+    <p class="section-label">How this narrative manipulates the data</p>
+    <div class="manip-grid" id="manip-grid"></div>
+  </div>
+
+  <!-- SCHOLARLY SYNTHESIS -->
+  <div class="section" style="padding-top:32px;">
+    <hr class="divider" style="margin:0 0 28px; border:none; border-top:2px solid #e2e8f0;" />
+    <p class="section-label">What the scholarship actually says</p>
+    <div class="scholar-grid">
+
+      <div class="scholar-card" style="background:#f0fdf4; border-color:#065f46;">
+        <h3 style="color:#065f46;">On who pays and how much</h3>
+        <p>The IRS SOI data confirm that federal income taxes are strongly progressive: the top 1% paid
+        40.4% of all federal income taxes in 2022 while earning 22.4% of AGI (Tax Foundation / IRS, 2024).
+        However, the Congressional Budget Office and Tax Policy Center consistently find that when all
+        federal taxes are combined — including payroll taxes, which fall harder on wage earners — the
+        system remains progressive, but less steeply so. The top 1%'s all-in effective federal rate is
+        roughly 28–30% (U.S. Treasury, 2021).</p>
+        <p class="scholar-cite">📚 IRS SOI Pub. 1304 (2022); CBO, "The Distribution of Household Income,
+        2020" (2023); U.S. Treasury Dept., "Measuring the Tax Burden on Labor and Capital Income" (2021)</p>
+      </div>
+
+      <div class="scholar-card" style="background:#eff6ff; border-color:#1e3a8a;">
+        <h3 style="color:#1e3a8a;">On the ultra-wealthy and unrealized gains</h3>
+        <p>The critical scholarly debate concerns the Forbes 400 and similar cohorts. Saez & Zucman
+        (2019, <em>Quarterly Journal of Economics</em>; and <em>The Triumph of Injustice</em>, Harvard
+        University Press) calculate an all-in effective rate of roughly 23% for the 400 wealthiest
+        Americans — lower than many upper-middle-class families. Their key argument: the wealthiest hold
+        wealth primarily as unrealized capital gains (appreciated stock, real estate) that never appear
+        on a tax return. ProPublica's analysis of actual IRS records corroborated that top-25-by-wealth
+        families paid ~16% on reported AGI. A 2025 NBER study (Balkir, Saez, Yagan & Zucman) found the
+        Forbes 400's effective rate fell from ~30% to ~24% after the 2017 TCJA.</p>
+        <p class="scholar-cite">📚 Saez & Zucman, QJE (2019); Balkir, Saez, Yagan & Zucman, NBER
+        Working Paper (2025); ProPublica, "The Secret IRS Files" (2021)</p>
+      </div>
+
+      <div class="scholar-card" style="background:#fff7ed; border-color:#7c2d12;">
+        <h3 style="color:#7c2d12;">On the denominator problem</h3>
+        <p>The central methodological dispute is the denominator: what counts as "income"? Standard IRS
+        AGI excludes unrealized capital gains. Bourne et al. (<em>National Tax Journal</em>, 2018) show
+        that the wealthy "realize" far less of their economic income than is commonly understood — their
+        true income is much larger than AGI suggests. Conversely, critics (Tax Foundation,
+        Smith-Zidar-Zwick, <em>QJE</em> 2023) argue that allocating unrealized corporate book profits
+        to wealthy owners as personal income introduces significant imputation uncertainty and inflates
+        the inequality narrative. Both sides agree the IRS income concept understates wealthy income;
+        they disagree on how much and how to impute it.</p>
+        <p class="scholar-cite">📚 Bourne et al., National Tax Journal 71(2) (2018); Smith, Zidar &
+        Zwick, QJE 138(1) (2023); Campbell, Robbins & Wylde, Univ. of Illinois Chicago (2023)</p>
+      </div>
+
+      <div class="scholar-card" style="background:#fdf4ff; border-color:#4a044e;">
+        <h3 style="color:#4a044e;">On the full tax system — state, local, and payroll</h3>
+        <p>The Institute on Taxation and Economic Policy (ITEP) finds that state and local taxes are
+        regressive: effective rates run from 11.4% for the poorest quintile down to 7.4% for the top 1%.
+        Payroll taxes (Social Security, Medicare) apply only to wages up to a cap ($168,600 in 2024) and
+        are not collected on capital gains at all — meaning 67.5% of Americans owe more in payroll taxes
+        than income taxes (Center for American Progress, 2022). Piketty, Saez & Zucman's "Distributional
+        National Accounts" (<em>QJE</em>, 2018) attempt to integrate all of these layers, finding a
+        flatter overall tax system than the federal income-tax-only picture suggests.</p>
+        <p class="scholar-cite">📚 ITEP, <em>Who Pays?</em> (6th ed., 2018); Center for American
+        Progress (2022); Piketty, Saez & Zucman, QJE 133(2) (2018)</p>
+      </div>
+
+      <div class="scholar-card" style="background:#fef3c7; border-color:#374151;">
+        <h3 style="color:#374151;">Bottom line: what the data actually show</h3>
+        <p>Both partisan narratives are built on real numbers — they're just real numbers chosen to tell
+        one side of a complex story. Fact: the federal income tax system is progressive, and the top 1%
+        do pay a large share in absolute and relative terms. Also fact: the ultra-wealthy often face lower
+        effective rates than upper-middle-class earners once you account for how their wealth compounds
+        tax-free as unrealized gains. The scholarly consensus is that the full tax system (federal + state
+        + local) is modestly progressive across most of the distribution, but less so — or even regressive
+        — at the very top when wealth accumulation is counted as income. Neither "they pay everything" nor
+        "they pay nothing" is accurate.</p>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- DATA SOURCES -->
+  <div class="section" style="padding-top:28px;">
+    <button class="sources-btn" onclick="toggleSources()">
+      <span id="sources-arrow">▼</span> Show primary data sources
+    </button>
+    <div id="sources-panel">
+      <strong>IRS Statistics of Income (SOI)</strong> — Publication 1304, Individual Income Tax Returns
+      Complete Report, TY 2022.
+      <a href="https://www.irs.gov/statistics/soi-tax-stats-individual-income-tax-rates-and-tax-shares"
+        target="_blank" rel="noreferrer">irs.gov/statistics</a><br />
+      <strong>Tax Foundation</strong> — "Summary of the Latest Federal Income Tax Data, TY 2022"
+      (Nov. 2024); "Who Pays Federal Income Taxes, TY 2023" (Apr. 2026).<br />
+      <strong>Congressional Budget Office</strong> — "The Distribution of Household Income, 2020"
+      (Nov. 2023).<br />
+      <strong>U.S. Treasury Dept.</strong> — "Measuring the Tax Burden on Labor and Capital Income"
+      (2021).<br />
+      <strong>Saez & Zucman</strong> — <em>The Triumph of Injustice</em> (W. W. Norton, 2019);
+      "Distributional National Accounts," <em>QJE</em> 133(2) (2018).<br />
+      <strong>Balkir, Saez, Yagan & Zucman</strong> — NBER Working Paper on Forbes 400 ETRs (2025).<br />
+      <strong>Bourne et al.</strong> — "More Than They Realize: The Income of the Wealthy,"
+      <em>National Tax Journal</em> 71(2) (2018).<br />
+      <strong>Smith, Zidar & Zwick</strong> — "Top Wealth in America: New Estimates under Heterogeneous
+      Returns," <em>QJE</em> 138(1) (2023).<br />
+      <strong>ITEP</strong> — <em>Who Pays? A Distributional Analysis of the Tax Systems in All 50
+      States</em>, 6th ed. (2018).<br />
+      <strong>Center for American Progress</strong> — "5 Little-Known Facts About Taxes and Inequality
+      in America" (Aug. 2022).<br />
+      <strong>ProPublica</strong> — "The Secret IRS Files" (2021) — analysis of actual IRS tax records
+      of wealthiest Americans.
+    </div>
+  </div>
+
+  <p class="disclaimer">
+    Note on data: Charts reflect 2022 IRS SOI figures as reported/analyzed by Tax Foundation, with
+    effective rate estimates from CBO, Treasury, and Saez-Zucman distributional accounts. Forbes 400
+    figure is an estimate; actual rates depend heavily on how income is defined. All figures reflect
+    federal taxes unless otherwise labeled.
+  </p>
+
+</div><!-- /page -->
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────
+const shareLabels  = ["Bottom 50%", "Next 40%\n(50–90th)", "Top 10–1%", "Top 5%", "Top 1%"];
+const incomeShare  = [11.5, 27.0, 19.5, 22.1, 22.4];
+const taxShare     = [3.0,  19.0, 20.0, 37.6, 40.4];
+
+const trendYears   = ["2001","2004","2007","2010","2013","2016","2019","2022"];
+const trendTop1    = [33.2, 36.9, 40.4, 37.4, 37.8, 37.3, 38.8, 40.4];
+const trendBot50   = [4.9,  3.3,  2.9,  2.4,  2.8,  2.9,  3.1,  3.0];
+
+const rateLabels   = ["Bottom 50%","50–75th","75–90th","Top 10–5%","Top 5–1%","Top 1%","Top 0.1%","Forbes 400"];
+const fedOnly      = [3.3,  6.8, 10.4, 13.0, 18.5, 26.1, 27.1,  8.2];
+const withPayroll  = [13.5, 18.5, 21.0, 23.0, 26.5, 29.5, 29.8,  9.5];
+const withStateLoc = [21.0, 24.0, 25.5, 27.0, 29.0, 30.5, 30.2, 16.5];
+
+// ── NARRATIVE CONTENT ─────────────────────────────────────────────────────
+const narratives = {
+  a: {
+    thesis: '"The wealthiest Americans shoulder a wildly disproportionate share of the federal income tax burden. The top 1% pay more than the entire bottom 90% combined — clear evidence the system is already highly progressive."',
+    chartNote: 'Chart focuses exclusively on SHARE of federal income taxes paid. By this lens, the top 1% pays 40.4% of all federal income taxes while earning 22.4% of income — they pay in more than double their income share.',
+    color: '#c2410c',
+    bg: '#fff7ed',
+    manipulation: [
+      "Uses only federal income tax — the most progressive tax — while ignoring payroll, sales, and property taxes.",
+      "Shows raw share of taxes, not rate, making absolute dollar amounts (not relative burden) the story.",
+      "Omits refundable credits (EITC), which if counted would lower the bottom half's share further.",
+      "Doesn't distinguish between earned income and capital gains taxed at lower rates.",
+    ],
+  },
+  b: {
+    thesis: '"Once you look beyond the cherry-picked federal income tax and include all taxes, the ultra-wealthy — especially the Forbes 400 — pay effective rates barely higher than middle-class workers. The Buffett Rule exists for a reason."',
+    chartNote: "Chart shows effective rates across all taxes. The Forbes 400's all-in federal income tax rate (~8%) can be lower than a firefighter's — because most wealth is held as unrealized capital gains, never appearing on a tax return.",
+    color: '#1d4ed8',
+    bg: '#eff6ff',
+    manipulation: [
+      "Mixing income groups — 'Forbes 400' is 400 people; 'Top 1%' is 1.5 million taxpayers.",
+      "Including unrealized capital gains as 'income' — economists debate whether untaxed appreciation should count.",
+      "Using wealth-based ETR rather than income-based ETR inflates the apparent disparity.",
+      "Conflates state/local regressivity (sales/property taxes) with federal policy to imply a unified system failure.",
+    ],
+  },
+};
+
+// ── CHART INSTANCES ───────────────────────────────────────────────────────
+let chartShareBars = null;
+let chartTrend     = null;
+let chartRates     = null;
+
+function buildCharts() {
+  // Chart A1 — grouped bar: income share vs tax share
+  chartShareBars = new Chart(document.getElementById('chartShareBars'), {
+    type: 'bar',
+    data: {
+      labels: shareLabels,
+      datasets: [
+        { label: 'Share of AGI Income', data: incomeShare, backgroundColor: '#94a3b8', borderRadius: 3 },
+        { label: 'Share of Taxes Paid', data: taxShare,    backgroundColor: '#c2410c', borderRadius: 3 },
+      ],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { font: { size: 12 }, color: '#334155' } },
+        tooltip: {
+          callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y}%` }
+        },
+      },
+      scales: {
+        x: { ticks: { font: { size: 11 }, color: '#475569' }, grid: { color: '#e2e8f0' } },
+        y: { max: 50, ticks: { callback: v => v + '%', font: { size: 11 }, color: '#475569' }, grid: { color: '#e2e8f0' } },
+      },
+    },
+  });
+
+  // Chart A2 — line: top 1% vs bottom 50% tax share over time
+  chartTrend = new Chart(document.getElementById('chartTrend'), {
+    type: 'line',
+    data: {
+      labels: trendYears,
+      datasets: [
+        { label: 'Top 1% tax share', data: trendTop1, borderColor: '#c2410c', backgroundColor: 'rgba(194,65,12,.08)', borderWidth: 3, pointRadius: 4, tension: .3 },
+        { label: 'Bottom 50% tax share', data: trendBot50, borderColor: '#94a3b8', borderDash: [5,3], borderWidth: 2, pointRadius: 3, tension: .3 },
+      ],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { font: { size: 12 }, color: '#334155' } },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y}%` } },
+      },
+      scales: {
+        x: { ticks: { font: { size: 11 }, color: '#475569' }, grid: { color: '#e2e8f0' } },
+        y: { ticks: { callback: v => v + '%', font: { size: 11 }, color: '#475569' }, grid: { color: '#e2e8f0' } },
+      },
+    },
+  });
+
+  // Chart B — grouped bar: effective rates with annotation line
+  chartRates = new Chart(document.getElementById('chartRates'), {
+    type: 'bar',
+    data: {
+      labels: rateLabels,
+      datasets: [
+        { label: 'Federal income tax only', data: fedOnly,      backgroundColor: '#93c5fd', borderRadius: 3 },
+        { label: '+ Payroll taxes',         data: withPayroll,  backgroundColor: '#1d4ed8', borderRadius: 3 },
+        { label: '+ State/local taxes (est.)', data: withStateLoc, backgroundColor: '#1e3a8a', borderRadius: 3 },
+      ],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { font: { size: 12 }, color: '#334155' } },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y}%` } },
+        annotation: {/* Chart.js annotation plugin not loaded; reference line drawn via custom plugin */},
+      },
+      scales: {
+        x: { ticks: { font: { size: 10 }, color: '#475569', maxRotation: 20 }, grid: { color: '#e2e8f0' } },
+        y: { max: 35, ticks: { callback: v => v + '%', font: { size: 11 }, color: '#475569' }, grid: { color: '#e2e8f0' } },
+      },
+    },
+    plugins: [{
+      id: 'refLine',
+      afterDraw(chart) {
+        const { ctx, scales: { x, y } } = chart;
+        const yVal = y.getPixelForValue(14.5);
+        ctx.save();
+        ctx.setLineDash([6, 4]);
+        ctx.strokeStyle = '#b45309';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x.left, yVal);
+        ctx.lineTo(x.right, yVal);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#b45309';
+        ctx.font = '10px sans-serif';
+        ctx.fillText('Avg federal income tax (14.5%)', x.right - 190, yVal - 4);
+        ctx.restore();
+      },
+    }],
+  });
+}
+
+// ── MANIPULATION ITEMS ────────────────────────────────────────────────────
+function renderManip(key) {
+  const n = narratives[key];
+  const grid = document.getElementById('manip-grid');
+  grid.innerHTML = n.manipulation.map((text, i) => `
+    <div class="manip-item">
+      <div class="manip-num" style="background:${n.color};">${i + 1}</div>
+      <p class="manip-text">${text}</p>
+    </div>
+  `).join('');
+}
+
+// ── NARRATIVE SWITCHER ────────────────────────────────────────────────────
+let current = 'a';
+
+function setNarrative(key) {
+  if (key === current) return;
+  current = key;
+  const n = narratives[key];
+
+  // buttons
+  document.getElementById('btn-a').className = 'toggle-btn' + (key === 'a' ? ' active-a' : '');
+  document.getElementById('btn-b').className = 'toggle-btn' + (key === 'b' ? ' active-b' : '');
+
+  // thesis
+  const card = document.getElementById('thesis-card');
+  card.style.background = n.bg;
+  card.style.borderLeftColor = n.color;
+  document.getElementById('thesis-label').style.color = n.color;
+  document.getElementById('thesis-text').textContent = n.thesis;
+
+  // chart note
+  document.getElementById('chart-note').textContent = n.chartNote;
+
+  // panels
+  document.getElementById('panel-a').classList.toggle('visible', key === 'a');
+  document.getElementById('panel-b').classList.toggle('visible', key === 'b');
+
+  // manipulation items
+  renderManip(key);
+}
+
+// ── SOURCES TOGGLE ────────────────────────────────────────────────────────
+function toggleSources() {
+  const panel = document.getElementById('sources-panel');
+  const arrow = document.getElementById('sources-arrow');
+  const btn   = document.querySelector('.sources-btn');
+  const open  = panel.classList.toggle('visible');
+  arrow.textContent = open ? '▲' : '▼';
+  btn.innerHTML = `<span id="sources-arrow">${open ? '▲' : '▼'}</span> ${open ? 'Hide' : 'Show'} primary data sources`;
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────
+buildCharts();
+renderManip('a');
+</script>
+</body>
+</html>

@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Same Data, Opposite Conclusions — Vietnam War Casualties</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    /* ── Reset & base ──────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0f172a;
+      --card:     #1e293b;
+      --border:   #334155;
+      --text:     #e2e8f0;
+      --muted:    #94a3b8;
+      --accent:   #f59e0b;
+      --white-c:  #4a7fb5;
+      --black-c:  #e07b54;
+      --hisp-c:   #6db37e;
+      --other-c:  #b58fb5;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      line-height: 1.6;
+      padding: 40px 20px 60px;
+    }
+
+    /* ── Layout ────────────────────────────────────────────────────── */
+    .wrap { max-width: 900px; margin: 0 auto; }
+
+    /* ── Header ────────────────────────────────────────────────────── */
+    .eyebrow {
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: clamp(22px, 4vw, 32px);
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.2;
+      margin-bottom: 12px;
+    }
+
+    .lead {
+      color: var(--muted);
+      font-size: 14px;
+      max-width: 640px;
+      margin-bottom: 36px;
+    }
+
+    /* ── Chart grid ────────────────────────────────────────────────── */
+    .chart-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 20px;
+      margin-bottom: 32px;
+    }
+
+    .chart-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px 20px 20px;
+    }
+
+    /* ── Bias label badge ──────────────────────────────────────────── */
+    .badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      border-radius: 4px;
+      padding: 3px 9px;
+      margin-bottom: 10px;
+    }
+    .badge-a { background: rgba(224,123,84,.15); color: var(--black-c); border: 1px solid rgba(224,123,84,.4); }
+    .badge-b { background: rgba(109,179,126,.15); color: var(--hisp-c);  border: 1px solid rgba(109,179,126,.4); }
+
+    .chart-card h2 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+      line-height: 1.3;
+    }
+
+    .chart-subtitle {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    .chart-wrap { position: relative; height: 240px; }
+
+    /* ── Legend ────────────────────────────────────────────────────── */
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+    .legend-swatch { width: 12px; height: 12px; border-radius: 2px; flex-shrink: 0; }
+    .legend-dashed {
+      width: 20px; height: 3px; flex-shrink: 0;
+      background: repeating-linear-gradient(90deg, var(--accent) 0, var(--accent) 4px, transparent 4px, transparent 7px);
+    }
+
+    /* ── Manipulation callout ──────────────────────────────────────── */
+    .callout {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 0 6px 6px 0;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+    .callout-a { background: rgba(224,123,84,.08); border-left: 3px solid var(--black-c); }
+    .callout-b { background: rgba(109,179,126,.08); border-left: 3px solid var(--hisp-c); }
+    .callout strong { display: block; margin-bottom: 4px; }
+    .callout-a strong { color: var(--black-c); }
+    .callout-b strong { color: var(--hisp-c); }
+    .callout p { color: var(--muted); }
+
+    .footnote { font-size: 11px; color: var(--muted); font-style: italic; margin-top: 10px; }
+
+    /* ── Toggle button ─────────────────────────────────────────────── */
+    .toggle-wrap { text-align: center; margin-bottom: 28px; }
+
+    #toggle-btn {
+      background: var(--accent);
+      color: #000;
+      border: none;
+      border-radius: 8px;
+      padding: 12px 30px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: .02em;
+      transition: opacity .15s;
+    }
+    #toggle-btn:hover { opacity: .88; }
+
+    /* ── Truth panel ───────────────────────────────────────────────── */
+    #truth-panel {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px 24px;
+      margin-bottom: 40px;
+    }
+    #truth-panel h2 {
+      font-size: 18px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 20px;
+    }
+
+    .truth-item {
+      display: flex;
+      gap: 14px;
+      padding: 14px 16px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+    }
+    .truth-icon { font-size: 15px; flex-shrink: 0; margin-top: 2px; }
+    .truth-item h3 { font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+    .truth-item p  { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+    .ti-white  { background: rgba(74,127,181,.07);  border-left: 3px solid var(--white-c); }
+    .ti-black  { background: rgba(224,123,84,.07);  border-left: 3px solid var(--black-c); }
+    .ti-hisp   { background: rgba(109,179,126,.07); border-left: 3px solid var(--hisp-c);  }
+    .ti-other  { background: rgba(181,143,181,.07); border-left: 3px solid var(--other-c); }
+    .ti-lesson { background: rgba(245,158,11,.07);  border-left: 3px solid var(--accent);  }
+
+    .ti-white h3  { color: var(--white-c);  }
+    .ti-black h3  { color: var(--black-c);  }
+    .ti-hisp  h3  { color: var(--hisp-c);   }
+    .ti-other h3  { color: var(--other-c);  }
+    .ti-lesson h3 { color: var(--accent);   }
+
+    .sources {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.6;
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+      margin-top: 6px;
+    }
+
+    /* ── Footer ────────────────────────────────────────────────────── */
+    footer {
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 20px;
+    }
+    footer a { color: var(--muted); }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Header -->
+  <p class="eyebrow">Statistics &amp; Bias · Vietnam War</p>
+  <h1>Same Data, Opposite Conclusions</h1>
+  <p class="lead">
+    Both charts below draw from the same government source — the National Archives
+    DCAS Extract File (58,220 U.S. fatal casualties). By choosing <em>which</em>
+    numbers to display, a rhetorician can construct two incompatible narratives.
+    Dashed lines show each group's share of the 1970 U.S. population.
+  </p>
+
+  <!-- Charts -->
+  <div class="chart-grid">
+
+    <!-- Chart A -->
+    <div class="chart-card">
+      <span class="badge badge-a">Narrative A</span>
+      <h2>Minorities Bore a Disproportionate Burden</h2>
+      <p class="chart-subtitle">
+        Bars show % of deaths; dashed line shows % of 1970 U.S. population.
+        Hispanic column uses scholarly KIA estimates.
+      </p>
+      <div class="chart-wrap">
+        <canvas id="chartA"></canvas>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-swatch" style="background:var(--white-c)"></div>% of Deaths</div>
+        <div class="legend-item"><div class="legend-dashed"></div>% of US Population</div>
+      </div>
+      <div class="callout callout-a">
+        <strong>Statistical Manipulation</strong>
+        <p>Uses a scholarly estimate that ~19% of enlisted dead were Hispanic (VVLC / Charley Trujillo), not the DCAS figure of 0.6%, which misclassified most Hispanics as White due to pre-1980 tracking gaps. This cherry-picks the worst-case number for one group while using overall-war averages for others.</p>
+      </div>
+      <p class="footnote">* Hispanic estimate ~19,000 KIA (scholars); DCAS logged most as "White" due to pre-1980 record-keeping.</p>
+    </div>
+
+    <!-- Chart B -->
+    <div class="chart-card">
+      <span class="badge badge-b">Narrative B</span>
+      <h2>Minorities Were Largely Spared Compared to Whites</h2>
+      <p class="chart-subtitle">
+        Same DCAS source — but using only the official race field, which did not
+        separately track Hispanic ethnicity.
+      </p>
+      <div class="chart-wrap">
+        <canvas id="chartB"></canvas>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-swatch" style="background:var(--white-c)"></div>% of Deaths</div>
+        <div class="legend-item"><div class="legend-dashed"></div>% of US Population</div>
+      </div>
+      <div class="callout callout-b">
+        <strong>Statistical Manipulation</strong>
+        <p>Relies entirely on the DCAS "race" field, where Hispanic is 0.6% of deaths — because pre-1980 military records didn't capture Hispanic ethnicity separately. Most Hispanics appear as "White." This makes one minority group look dramatically under-represented.</p>
+      </div>
+      <p class="footnote">† DCAS records only 349 deaths coded "Hispanic One Race." Actual number is estimated at 19,000+.</p>
+    </div>
+
+  </div><!-- /chart-grid -->
+
+  <!-- Toggle -->
+  <div class="toggle-wrap">
+    <button id="toggle-btn" onclick="toggleTruth()">▼ What Does the Data Actually Show?</button>
+  </div>
+
+  <!-- Truth panel -->
+  <div id="truth-panel">
+    <h2>What the Scholarship Actually Shows</h2>
+
+    <div class="truth-item ti-white">
+      <span class="truth-icon" style="color:var(--white-c)">◆</span>
+      <div>
+        <h3>White Americans — 85.6% of deaths vs. 83.3% of population</h3>
+        <p>Slightly over-represented but close to proportional. White Americans bore the largest absolute burden by far: 49,830 deaths out of 58,220 total.</p>
+      </div>
+    </div>
+
+    <div class="truth-item ti-black">
+      <span class="truth-icon" style="color:var(--black-c)">◆</span>
+      <div>
+        <h3>Black Americans — 12.4% of deaths vs. 10.9% of population</h3>
+        <p>Sociologists Charles Moskos and John Sibley Butler concluded in <em>All That We Can Be</em> (1996) that Black fatalities were roughly proportional to both population share and military representation. The early-war period (1965–66) is the exception: Black KIA briefly hit ~20% because Black soldiers volunteered at higher rates for elite infantry and airborne units. After public protests, the Pentagon reduced front-line Black representation. By war's end, the overall figure was proportional.</p>
+      </div>
+    </div>
+
+    <div class="truth-item ti-hisp">
+      <span class="truth-icon" style="color:var(--hisp-c)">◆</span>
+      <div>
+        <h3>Hispanic Americans — 0.6% official DCAS vs. ~19% scholarly estimate</h3>
+        <p>The single greatest data distortion. Before 1980, the U.S. military did not track Hispanic ethnicity separately — most Hispanic servicemembers were recorded as "White." The Vietnam Veterans Leadership Conference estimated over 19,000 Hispanic KIA, making their sacrifice proportional to or slightly higher than their 4.6% population share. The DCAS figure of 349 is almost certainly a gross undercount, and its absence is itself a form of historical erasure.</p>
+      </div>
+    </div>
+
+    <div class="truth-item ti-other">
+      <span class="truth-icon" style="color:var(--other-c)">◆</span>
+      <div>
+        <h3>Native American, Asian &amp; Pacific Islander — ~1.4% of deaths vs. ~1.5% of population</h3>
+        <p>Roughly proportional overall. Sample sizes are small and subject to the same classification limitations that affect all non-White groups in mid-20th-century military records.</p>
+      </div>
+    </div>
+
+    <div class="truth-item ti-lesson">
+      <span class="truth-icon" style="color:var(--accent)">⚠</span>
+      <div>
+        <h3>The Rhetorical Lesson</h3>
+        <p>Both narratives draw from the same government archive. The difference lies entirely in which numbers are foregrounded, which baseline is chosen for comparison, and whether the data's known limitations are disclosed. The DCAS race codes reflect mid-20th-century military record-keeping — not demographic reality. Good data literacy demands knowing what was and was not counted, and why. The absence of data is itself a rhetorical act.</p>
+      </div>
+    </div>
+
+    <p class="sources">
+      <strong>Sources:</strong>
+      National Archives DCAS Extract File (April 2008) ·
+      Moskos &amp; Butler, <em>All That We Can Be</em> (1996) ·
+      Gibson &amp; Jung, Census Bureau Historical Statistics (2002) ·
+      PMC / <em>Educational Researcher</em> Table 1, U.S. Population by Race 1970–2010 ·
+      Charley Trujillo / Vietnam Veterans Leadership Conference Hispanic casualty estimates ·
+      American War Library, <em>Vietnam Casualties by Race, Ethnicity and National Origin</em>
+    </p>
+  </div>
+
+  <footer>
+    Data: <a href="https://www.archives.gov/research/military/vietnam-war/casualty-statistics" target="_blank">
+      archives.gov — Vietnam War U.S. Military Fatal Casualty Statistics
+    </a>
+  </footer>
+
+</div><!-- /wrap -->
+
+<script>
+  // ── Shared chart config helpers ──────────────────────────────────────────
+  const C = {
+    white:  '#4a7fb5',
+    black:  '#e07b54',
+    hisp:   '#6db37e',
+    other:  '#b58fb5',
+    accent: '#f59e0b',
+    muted:  '#94a3b8',
+    border: '#334155',
+    card:   '#1e293b',
+    text:   '#e2e8f0',
+  };
+
+  const labels = ['White', 'Black', 'Hispanic', 'Other'];
+  const barColors = [C.white, C.black, C.hisp, C.other];
+  const popPct    = [83.3, 10.9, 4.6, 1.2];
+
+  function makePopLine(color) {
+    return {
+      label: '% of US Population',
+      data: popPct,
+      type: 'bar',
+      backgroundColor: 'transparent',
+      borderColor: C.accent,
+      borderWidth: 2,
+      borderDash: [5, 3],
+      borderSkipped: false,
+      borderRadius: 4,
+      order: 0,
+    };
+  }
+
+  function makeDeathBar(data) {
+    return {
+      label: '% of Deaths',
+      data: data,
+      backgroundColor: barColors,
+      borderRadius: 4,
+      borderSkipped: false,
+      order: 1,
+    };
+  }
+
+  const chartDefaults = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: C.card,
+        borderColor: C.border,
+        borderWidth: 1,
+        titleColor: C.text,
+        bodyColor: C.muted,
+        padding: 10,
+        callbacks: {
+          label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y}%`,
+        },
+      },
+    },
+    scales: {
+      x: {
+        grid: { display: false },
+        ticks: { color: C.muted, font: { size: 11 } },
+        border: { display: false },
+      },
+      y: {
+        grid: { color: C.border, drawTicks: false },
+        ticks: { color: C.muted, font: { size: 11 }, callback: v => v + '%' },
+        border: { display: false },
+        min: 0,
+        max: 100,
+      },
+    },
+  };
+
+  // ── Chart A: uses ~19% Hispanic scholarly estimate ───────────────────────
+  new Chart(document.getElementById('chartA'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        makeDeathBar([85.6, 12.4, 19.0, 1.4]),
+        makePopLine(),
+      ],
+    },
+    options: { ...chartDefaults },
+  });
+
+  // ── Chart B: uses official DCAS figure 0.6% Hispanic ─────────────────────
+  new Chart(document.getElementById('chartB'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        makeDeathBar([85.6, 12.4, 0.6, 1.4]),
+        makePopLine(),
+      ],
+    },
+    options: { ...chartDefaults },
+  });
+
+  // ── Toggle truth panel ───────────────────────────────────────────────────
+  function toggleTruth() {
+    const panel = document.getElementById('truth-panel');
+    const btn   = document.getElementById('toggle-btn');
+    const open  = panel.style.display === 'block';
+    panel.style.display = open ? 'none' : 'block';
+    btn.textContent = open
+      ? '▼ What Does the Data Actually Show?'
+      : '▲ Hide Honest Analysis';
+  }
+</script>
+</body>
+</html>
