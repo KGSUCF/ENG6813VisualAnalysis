@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leonardo da Vinci — Works Database</title>
+<style>
+:root { color-scheme: light; }
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f6f5f2; color: #1a1a1a; font-size: 13px; line-height: 1.5; }
+
+/* Header */
+.db-header { background: #fff; border-bottom: 0.5px solid #ddd; padding: 14px 16px 12px; position: sticky; top: 0; z-index: 20; }
+.db-title { font-size: 13px; font-weight: 500; color: #1a1a1a; margin-bottom: 10px; }
+.controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.search-wrap { position: relative; flex: 1; min-width: 160px; }
+.search-wrap input { width: 100%; padding: 6px 10px 6px 28px; border: 0.5px solid #ccc; border-radius: 6px; font-size: 12px; background: #f9f9f8; color: #1a1a1a; outline: none; }
+.search-wrap input:focus { border-color: #999; background: #fff; }
+.search-icon { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); width: 14px; height: 14px; stroke: #999; fill: none; pointer-events: none; }
+select { padding: 6px 8px; border: 0.5px solid #ccc; border-radius: 6px; font-size: 12px; background: #f9f9f8; color: #1a1a1a; outline: none; cursor: pointer; }
+select:focus { border-color: #999; }
+.count { font-size: 11px; color: #aaa; margin-left: 4px; white-space: nowrap; }
+
+/* Cards */
+.cards { padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; }
+.card { background: #fff; border: 0.5px solid #ddd; border-radius: 10px; overflow: hidden; transition: border-color 0.15s; }
+.card:hover { border-color: #bbb; }
+.card-main { display: flex; gap: 0; cursor: pointer; }
+.thumb { width: 80px; flex-shrink: 0; position: relative; }
+.thumb svg { display: block; width: 80px; height: 105px; }
+.card-info { padding: 11px 13px; flex: 1; min-width: 0; }
+.card-title { font-size: 13px; font-weight: 500; color: #1a1a1a; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-sub { font-size: 11px; color: #777; margin-bottom: 7px; }
+.badges { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 7px; }
+.badge { font-size: 10px; padding: 2px 7px; border-radius: 4px; font-weight: 400; }
+.badge-period { background: #f0ede8; color: #5a5040; border: 0.5px solid #ddd; }
+.badge-location { background: #eef3f8; color: #385070; border: 0.5px solid #c8d8e8; }
+.pat-row { display: flex; gap: 8px; align-items: center; }
+.pat-item { display: flex; align-items: center; gap: 4px; }
+.pat-label { font-size: 10px; color: #888; width: 46px; }
+.pat-dots { display: flex; gap: 2px; }
+.pat-dot { width: 6px; height: 6px; border-radius: 50%; }
+.pat-dot.filled { opacity: 1; }
+.pat-dot.empty { opacity: 0.15; }
+.expand-btn { display: flex; align-items: center; gap: 4px; font-size: 11px; color: #888; margin-top: 8px; cursor: pointer; user-select: none; }
+.expand-btn svg { width: 12px; height: 12px; stroke: currentColor; fill: none; transition: transform 0.2s; }
+.expand-btn.open svg { transform: rotate(180deg); }
+
+/* Detail panel */
+.detail { display: none; border-top: 0.5px solid #eee; padding: 14px 16px; background: #faf9f7; }
+.detail.open { display: block; }
+.detail-section { margin-bottom: 14px; }
+.detail-section:last-child { margin-bottom: 0; }
+.ds-label { font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; color: #aaa; margin-bottom: 5px; }
+.ds-text { font-size: 12px; color: #333; line-height: 1.6; }
+.alt-text { font-size: 12px; color: #333; line-height: 1.65; background: #fff; border: 0.5px solid #e8e8e8; border-radius: 6px; padding: 10px 12px; }
+.features { display: flex; flex-wrap: wrap; gap: 4px; }
+.feat { font-size: 11px; padding: 2px 8px; background: #f0ede8; border-radius: 4px; color: #5a5040; border: 0.5px solid #ddd; }
+.pat-full-row { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+.pat-full-label { font-size: 11px; color: #555; width: 80px; flex-shrink: 0; }
+.pat-full-track { flex: 1; background: #eee; border-radius: 3px; height: 5px; }
+.pat-full-fill { height: 5px; border-radius: 3px; }
+.pat-note { font-size: 11px; color: #777; margin-top: 5px; font-style: italic; line-height: 1.5; }
+.detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
+.dg-item { display: flex; flex-direction: column; gap: 2px; }
+.dg-key { font-size: 10px; color: #aaa; text-transform: uppercase; letter-spacing: 0.05em; }
+.dg-val { font-size: 12px; color: #333; }
+
+/* No results */
+.no-results { text-align: center; padding: 40px 16px; color: #aaa; font-size: 13px; }
+
+/* Highlight */
+mark { background: #fff3c0; border-radius: 2px; padding: 0 1px; }
+</style>
+</head>
+<body>
+
+<div class="db-header" role="banner">
+  <div class="db-title">Leonardo da Vinci — Works Database</div>
+  <div class="controls" role="search" aria-label="Filter and search works">
+    <div class="search-wrap">
+      <svg class="search-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.5" cy="6.5" r="4"/><line x1="10" y1="10" x2="14" y2="14"/></svg>
+      <input type="text" id="search" placeholder="Search titles, descriptions, materials…" aria-label="Search">
+    </div>
+    <select id="filterPeriod" aria-label="Filter by period">
+      <option value="">All periods</option>
+      <option value="early">Early Florentine</option>
+      <option value="milan1">First Milan</option>
+      <option value="trans">Transitional</option>
+      <option value="late">Late period</option>
+    </select>
+    <select id="filterPattern" aria-label="Filter by dominant pattern">
+      <option value="">All patterns</option>
+      <option value="0">Strong sfumato</option>
+      <option value="1">Strong gesture</option>
+      <option value="2">Strong landscape</option>
+    </select>
+    <select id="sortBy" aria-label="Sort works">
+      <option value="date">Sort: date</option>
+      <option value="title">Sort: title</option>
+    </select>
+    <span class="count" id="count" aria-live="polite"></span>
+  </div>
+</div>
+
+<main>
+  <div class="cards" id="cards" role="list" aria-label="Works by Leonardo da Vinci"></div>
+  <div class="no-results" id="noResults" style="display:none" aria-live="polite">No works match your search.</div>
+</main>
+
+<script>
+const PERIODS = {
+  early:  { label:'Early Florentine (1472–82)',       color:'#C57A3C' },
+  milan1: { label:'First Milan (1482–99)',             color:'#4A7BAF' },
+  trans:  { label:'Transitional / return (1499–1510)', color:'#5A9E6B' },
+  late:   { label:'Late period (1510–19)',             color:'#8B6BAF' }
+};
+
+const PAT_COLORS = ['#7F77DD','#BA7517','#1D9E75'];
+const PAT_NAMES  = ['Sfumato','Gesture','Landscape'];
+
+const WORKS = [
+  {
+    id:'annunciation', title:'The Annunciation', sortYear:1472,
+    year:'c. 1472–1475', medium:'Oil and tempera on panel', dimensions:'98 × 217 cm',
+    location:'Uffizi Gallery, Florence', period:'early',
+    thumbColors:[['#4A5C30','0 0 40 105'],['#7A9A5A','40 0 80 55'],['#B8C9A0','40 55 80 105'],['#8EAFC0','40 0 80 25']],
+    altText:'Oil and tempera on panel by Leonardo da Vinci, in an ornate gold frame. The Angel Gabriel kneels at left in an outdoor garden, large brown-and-gold wings spread, holding a white lily and extending one hand toward the Virgin Mary. Mary sits at right beside a marble lectern outside a stone building, her right hand raised in response. A detailed Italian landscape of cypress trees, water, and distant mountains recedes behind a low garden wall.',
+    features:['oil on panel','landscape backdrop','bilateral composition','marble lectern','white lily','cypress trees','sfumato foliage'],
+    observations:"One of Leonardo's earliest independent works. Foreground meadow flora painted with botanical precision. Perspective of the lectern has a known anomaly — correctly viewed from the right, not head-on.",
+    patterns:[1,2,2],
+    patNote:"Angel's gesture and Tuscan landscape share equal weight — the divine is embedded in the natural world."
+  },
+  {
+    id:'vitruvian', title:'Vitruvian Man', sortYear:1490,
+    year:'c. 1490', medium:'Ink on paper', dimensions:'34 × 25 cm',
+    location:'Gallerie dell\'Accademia, Venice', period:'milan1',
+    thumbColors:[['#D8C890','0 0 80 105'],['#8B6540','28 20 52 85']],
+    altText:'Ink drawing on aged, spotted parchment. A nude male figure is shown in two superimposed poses: arms and legs spread wide inscribed within a circle, and arms horizontal with legs together inscribed within a square. Dense handwritten notes in Leonardo\'s characteristic mirror script fill the top and bottom margins. The paper shows yellowing and foxing from age.',
+    features:['ink on paper','dual-pose figure','circle and square geometry','mirror-script annotations','Vitruvian proportions','parchment'],
+    observations:'Illustrates that ideal human proportions inscribe a spread figure in a circle (navel center) and a standing figure in a square (genitals center). Mirror script identifies it as a private study notebook page, not an exhibited work. Rarely loaned due to its fragility.',
+    patterns:[0,0,0],
+    patNote:'Scientific study — embodies none of the three patterns. Sits outside the psychological / spiritual framework of the other works.'
+  },
+  {
+    id:'salvator', title:'Salvator Mundi', sortYear:1499,
+    year:'c. 1499–1510', medium:'Oil on walnut panel', dimensions:'66 × 45 cm',
+    location:'Location uncertain (sold 2017)', period:'trans',
+    thumbColors:[['#12100C','0 0 80 105'],['#2A4A7A','15 30 65 95'],['#8B6520','25 28 55 45']],
+    altText:'Oil on walnut panel. Bust-length portrait against a near-black background. The subject has long, brown curly hair and wears a blue robe with elaborate gold-embroidered cross-shaped trim at the chest. The right hand is raised with two fingers extended in a gesture of benediction; the left hand holds a transparent crystal orb.',
+    features:['oil on walnut','sfumato','blessing gesture','crystal orb','dark background','blue robe','gold embroidery'],
+    observations:'Attribution has been debated; a 2017 Christie\'s sale fetched $450 million — the highest price ever paid for a painting. The crystal orb is optically incorrect: it does not refract or invert the hand behind it, which some scholars cite as evidence of workshop involvement.',
+    patterns:[2,2,1],
+    patNote:'Sfumato renders the face ineffable; blessing hand is the most explicit directive gesture in the set; dark background functions as psychological void.'
+  },
+  {
+    id:'lastsup', title:'The Last Supper', sortYear:1495,
+    year:'c. 1495–1498', medium:'Tempera and oil on plaster', dimensions:'460 × 880 cm',
+    location:'Santa Maria delle Grazie, Milan', period:'milan1',
+    thumbColors:[['#C8B890','0 0 80 35'],['#7A6048','0 35 80 80'],['#E0D8C8','0 80 80 105']],
+    altText:'Tempera and oil mural, showing extensive age damage and restoration. Thirteen figures sit along one side of a long table draped in white. Jesus is centered, silhouetted against three open windows with a pale landscape behind. Six apostles flank him on each side, leaning, gesturing, and reacting with surprise. The refectory room has a coffered ceiling and tapestried walls.',
+    features:['mural','tempera on dry plaster','one-sided table','triangular groupings','window landscape','coffered ceiling','thirteen figures'],
+    observations:"Leonardo's experimental technique (tempera on dry plaster rather than true fresco) began deteriorating within decades. The moment depicted is Christ's announcement of betrayal. Each group of three apostles expresses a distinct emotional register. Largest work in the set at 460 × 880 cm.",
+    patterns:[1,1,1],
+    patNote:'Balanced across all three patterns at moderate intensity — sfumato in faces, gestures throughout, window-landscape as compositional frame.'
+  },
+  {
+    id:'selfport', title:'Self-Portrait', sortYear:1510,
+    year:'c. 1510–1515', medium:'Red chalk on paper', dimensions:'33 × 21 cm',
+    location:'Biblioteca Reale, Turin', period:'late',
+    thumbColors:[['#E0C898','0 0 80 105'],['#7A5030','18 20 62 88']],
+    altText:'Red chalk drawing on cream parchment. Three-quarter view of an elderly man with a long flowing beard and wavy hair rendered in dense parallel hatching. The face is deeply lined, the eyes heavy-set and piercing. No color; the entire image is built from fine red-brown chalk strokes on the aged paper.',
+    features:['red chalk','parallel hatching','elderly visage','long beard','three-quarter view','parchment','no color'],
+    observations:"The only widely accepted self-portrait. The subject appears considerably older than Leonardo's age at the time (~60), leading some scholars to suggest it may be a generic study of an old man rather than a definitive self-portrait.",
+    patterns:[3,0,0],
+    patNote:'Pure sfumato — chalk dissolves contour into age. No gesture, no landscape; only atmospheric tone building through accumulated line.'
+  },
+  {
+    id:'madonna', title:'Madonna with the Carnation', sortYear:1478,
+    year:'c. 1478–1480', medium:'Oil on panel', dimensions:'62 × 48 cm',
+    location:'Alte Pinakothek, Munich', period:'early',
+    thumbColors:[['#1A1820','0 0 80 40'],['#4878A8','5 40 45 80'],['#8B3020','45 40 80 80'],['#A0B8C8','20 0 60 20']],
+    altText:'Oil on panel. A young woman in a blue-and-red dress holds a red carnation while a chubby infant Christ reaches toward it with both hands. Three rounded arched windows behind them reveal a rocky mountain landscape. A small glass vase of white flowers sits in the lower right corner. The interior is dark, the figures warmly lit.',
+    features:['oil on panel','carnation symbolism','arched windows','rocky landscape','dark interior','warm lighting','vase of flowers'],
+    observations:"The red carnation traditionally symbolizes Christ's future Passion. The rocky mountain landscape seen through arched windows anticipates the atmospheric backgrounds of the Mona Lisa and Virgin of the Rocks. One of the first independent commissions after leaving Verrocchio's workshop.",
+    patterns:[1,1,2],
+    patNote:'Arched windows as proto-landscape; the carnation gesture foreshadows later symbolic hand motifs throughout the oeuvre.'
+  },
+  {
+    id:'ginevra', title:'Ginevra de’ Benci', sortYear:1474,
+    year:'c. 1474–1478', medium:'Oil on panel', dimensions:'38 × 37 cm (panel cut)',
+    location:'National Gallery of Art, Washington D.C.', period:'early',
+    thumbColors:[['#2A3A1A','0 0 80 105'],['#E8D8C0','22 8 58 55'],['#6A3A20','22 55 80 105'],['#5A7830','0 0 22 105']],
+    altText:'Oil on panel. Close-up portrait of a pale young woman with auburn curly hair, facing slightly left with a calm, neutral expression. She wears a dark scarf over a brown dress with blue ribbon lacing at the neckline. A spiky juniper bush fills the background behind her; an autumn landscape with a river and trees fades into the distance at right.',
+    features:['oil on panel','juniper backdrop','three-quarter portrait','reverse emblem','blue lacing','autumnal landscape','sfumato'],
+    observations:'The only Leonardo painting in the Americas. The panel was cut down at the bottom — the reverse bears a juniper sprig emblem with the motto VIRTUTEM FORMA DECORAT. Hands, now lost, were probably visible in the original composition.',
+    patterns:[2,0,2],
+    patNote:'Juniper backdrop actively amplifies the sitter\'s internalized mood — an early and influential test of landscape-as-psychology.'
+  },
+  {
+    id:'ermine', title:'Lady with an Ermine', sortYear:1489,
+    year:'c. 1489–1490', medium:'Oil on walnut panel', dimensions:'54 × 40 cm',
+    location:'Czartoryski Museum, Kraków', period:'milan1',
+    thumbColors:[['#0A0A0A','0 0 80 105'],['#9A6830','8 25 72 70'],['#3A5888','8 70 72 105'],['#D8D0C0','42 30 72 58']],
+    altText:'Oil on walnut panel. Three-quarter portrait of a young woman with light auburn hair swept back under a black headband, her gaze directed to the left. She wears an orange-and-blue dress and a black bead necklace. Both hands cradle a small white ermine (stoat), which also looks to the left. The background is a deep, flat brown-black.',
+    features:['oil on walnut','ermine symbolism','contrapposto','dark background','blue and orange dress','black headband','three-quarter view'],
+    observations:"The ermine (Greek: galee) puns on the sitter's surname Gallerani, and was also a Sforza heraldic emblem. Subject identified as Cecilia Gallerani, mistress of Ludovico Sforza. The ermine's alert gaze mirrors the sitter's turn, creating a dynamic visual axis unusual for portraiture of the period.",
+    patterns:[2,0,1],
+    patNote:'Flat dark void behind the figure reads as psychological space; sfumato models skin and animal alike.'
+  },
+  {
+    id:'johnbap', title:'Saint John the Baptist', sortYear:1513,
+    year:'c. 1513–1516', medium:'Oil on walnut panel', dimensions:'69 × 57 cm',
+    location:'Louvre, Paris', period:'late',
+    thumbColors:[['#100808','0 0 80 105'],['#B87850','18 15 62 80'],['#2A1808','0 0 18 105'],['#2A1808','62 0 80 105']],
+    altText:'Oil on walnut panel. Bust-length figure emerging from a very dark background, face illuminated by strong chiaroscuro. The subject has long, voluminous brown curly hair and wears an ambiguous smile. The right arm is raised, index finger pointing upward toward heaven; a thin reed cross is held diagonally in the background. The figure\'s bare shoulder is visible.',
+    features:['oil on walnut','extreme chiaroscuro','sfumato','upward-pointing finger','ambiguous smile','dark background','androgynous figure'],
+    observations:"Considered Leonardo's last completed painting. The extreme sfumato and androgynous appearance are characteristic of his late style. The pointing finger recurs across multiple works and is sometimes called Leonardo's 'signature gesture.' The deep darkness of the background is absolute — no landscape at all, only void.",
+    patterns:[3,3,3],
+    patNote:'All three patterns at maximum intensity — sfumato, canonical upward directive finger, absolute darkness as landscape-substitute.'
+  },
+  {
+    id:'burlington', title:'Burlington House Cartoon', sortYear:1499,
+    year:'c. 1499–1500', medium:'Charcoal and chalk on paper', dimensions:'142 × 105 cm',
+    location:'National Gallery, London', period:'trans',
+    thumbColors:[['#B89060','0 0 80 105'],['#504030','10 15 70 95'],['#786040','0 95 80 105']],
+    altText:'Charcoal and white chalk on paper mounted on canvas, uncolored. Four figures are grouped closely: at left, Saint Anne smiles and looks toward the Virgin Mary at right, who looks down tenderly at the infant Christ in her lap. The Christ child reaches toward a young Saint John the Baptist at far right. The image is monochromatic with warm brown paper tones; the edges and background are unfinished.',
+    features:['charcoal on paper','preparatory cartoon','four figures','pyramid composition','monochromatic','unfinished edges','white chalk highlights'],
+    observations:"Technically a cartoon (full-scale preparatory drawing). Shows no pinholes for transfer, suggesting it was a presentation drawing rather than a working template. Currently housed at the National Gallery, London; attacked with a shotgun in 1987, leaving visible repair patches.",
+    patterns:[1,2,0],
+    patNote:'Gesture-dominant preparatory work — the drama is entirely in the figures\' interrelation. No background landscape; charcoal produces its own sfumato-like softness.'
+  },
+  {
+    id:'mona', title:'Mona Lisa', sortYear:1503,
+    year:'c. 1503–1519', medium:'Oil on poplar panel', dimensions:'77 × 53 cm',
+    location:'Louvre, Paris', period:'trans',
+    thumbColors:[['#282018','0 0 80 45'],['#C8A878','15 18 65 45'],['#6A7A68','0 45 80 75'],['#8898A8','0 75 80 105']],
+    altText:'Oil on poplar panel. Half-length portrait of a dark-haired woman with hair loosely parted at center, wearing a dark olive-green dress and russet-brown shawl. Her hands are folded in the foreground. She faces the viewer with a faint, enigmatic smile. A winding road and arched bridge appear in the atmospheric sfumato landscape of rocky formations and hazy sky behind her. The surface shows extensive age cracking (craquelure).',
+    features:['oil on poplar','sfumato','atmospheric perspective','enigmatic smile','craquelure','folded hands','asymmetric landscape','winding road'],
+    observations:"Subject most plausibly identified as Lisa Gherardini. Notable for the absence of visible brushstrokes, achieved through Leonardo's sfumato layering. The asymmetric background horizons (left lower than right) create an optical illusion contributing to the expression effect. Never delivered to the patron; kept by Leonardo until death.",
+    patterns:[3,0,3],
+    patNote:'Definitive sfumato + landscape-as-psychology pairing. The absence of any directive gesture is itself telling — the most inward-looking work in the set.'
+  }
+];
+
+function makePalette(colors) {
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="105" role="presentation" aria-hidden="true">' +
+    colors.map(([c,box]) => {
+      const [x1,y1,x2,y2] = box.split(' ').map(Number);
+      return '<rect x="'+x1+'" y="'+y1+'" width="'+(x2-x1)+'" height="'+(y2-y1)+'" fill="'+c+'"/>';
+    }).join('') + '</svg>';
+}
+
+function dots(scores, size) {
+  return PAT_NAMES.map((name, i) => {
+    const d = [1,2,3].map(v =>
+      '<div class="pat-dot '+(v<=scores[i]?'filled':'empty')+'" style="background:'+PAT_COLORS[i]+'" aria-hidden="true"></div>'
+    ).join('');
+    return '<div class="pat-item"><span class="pat-label">'+name+'</span><div class="pat-dots" aria-label="'+name+' score '+scores[i]+' of 3">'+d+'</div></div>';
+  }).join('');
+}
+
+function escape(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function highlight(text, q) {
+  if(!q) return escape(text);
+  const re = new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi');
+  return escape(text).replace(re,'<mark>$1</mark>');
+}
+
+function searchable(w) {
+  return [w.title, w.year, w.medium, w.location, w.altText, w.features.join(' '), w.observations, w.patNote, PERIODS[w.period].label].join(' ').toLowerCase();
+}
+
+function render(works, q) {
+  const cards = document.getElementById('cards');
+  const noRes = document.getElementById('noResults');
+  const count = document.getElementById('count');
+  cards.innerHTML = '';
+  if(!works.length) { noRes.style.display='block'; count.textContent='0 works'; return; }
+  noRes.style.display='none';
+  count.textContent = works.length + (works.length===1?' work':' works');
+
+  works.forEach(w => {
+    const open = openCards.has(w.id);
+    const art = document.createElement('article');
+    art.className = 'card';
+    art.setAttribute('role','listitem');
+    art.dataset.id = w.id;
+
+    art.innerHTML =
+      '<div class="card-main" role="button" tabindex="0" aria-expanded="'+open+'" aria-controls="detail-'+w.id+'" aria-label="'+escape(w.title)+', '+escape(w.year)+'">' +
+        '<div class="thumb" aria-hidden="true">'+makePalette(w.thumbColors)+'</div>' +
+        '<div class="card-info">' +
+          '<div class="card-title">'+highlight(w.title,q)+'</div>' +
+          '<div class="card-sub">'+highlight(w.year,q)+' · '+highlight(w.medium,q)+'</div>' +
+          '<div class="badges">' +
+            '<span class="badge badge-period" style="background:'+PERIODS[w.period].color+'18;color:'+PERIODS[w.period].color+';border-color:'+PERIODS[w.period].color+'44">'+PERIODS[w.period].label+'</span>' +
+            '<span class="badge badge-location">'+escape(w.location)+'</span>' +
+          '</div>' +
+          '<div class="pat-row">'+dots(w.patterns)+'</div>' +
+          '<div class="expand-btn '+(open?'open':'')+'" aria-hidden="true">' +
+            '<svg viewBox="0 0 12 12"><polyline points="2,4 6,8 10,4"/></svg>' +
+            (open ? 'Hide details' : 'View alt text &amp; details') +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="detail '+(open?'open':'')+'" id="detail-'+w.id+'" role="region" aria-label="Details for '+escape(w.title)+'">' +
+        '<div class="detail-section">' +
+          '<div class="ds-label">Alt text (WCAG)</div>' +
+          '<div class="alt-text ds-text">'+highlight(w.altText,q)+'</div>' +
+        '</div>' +
+        '<div class="detail-section">' +
+          '<div class="ds-label">Key features</div>' +
+          '<div class="features">'+w.features.map(f=>'<span class="feat">'+highlight(f,q)+'</span>').join('')+'</div>' +
+        '</div>' +
+        '<div class="detail-section">' +
+          '<div class="ds-label">Observations</div>' +
+          '<div class="ds-text">'+highlight(w.observations,q)+'</div>' +
+        '</div>' +
+        '<div class="detail-section">' +
+          '<div class="ds-label">Pattern analysis</div>' +
+          PAT_NAMES.map((n,i)=>'<div class="pat-full-row"><span class="pat-full-label">'+n+'</span><div class="pat-full-track"><div class="pat-full-fill" style="width:'+Math.round(w.patterns[i]/3*100)+'%;background:'+PAT_COLORS[i]+'"></div></div></div>').join('') +
+          '<div class="pat-note">'+escape(w.patNote)+'</div>' +
+        '</div>' +
+        '<div class="detail-section">' +
+          '<div class="ds-label">Catalogue</div>' +
+          '<div class="detail-grid">' +
+            '<div class="dg-item"><span class="dg-key">Dimensions</span><span class="dg-val">'+escape(w.dimensions)+'</span></div>' +
+            '<div class="dg-item"><span class="dg-key">Location</span><span class="dg-val">'+escape(w.location)+'</span></div>' +
+            '<div class="dg-item"><span class="dg-key">Medium</span><span class="dg-val">'+escape(w.medium)+'</span></div>' +
+            '<div class="dg-item"><span class="dg-key">Period</span><span class="dg-val">'+PERIODS[w.period].label+'</span></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    const toggle = art.querySelector('.card-main');
+    toggle.addEventListener('click', () => toggleCard(w.id));
+    toggle.addEventListener('keydown', e => { if(e.key==='Enter'||e.key===' ') { e.preventDefault(); toggleCard(w.id); } });
+
+    cards.appendChild(art);
+  });
+}
+
+const openCards = new Set();
+function toggleCard(id) {
+  if(openCards.has(id)) openCards.delete(id); else openCards.add(id);
+  const art = document.querySelector('.card[data-id="'+id+'"]');
+  if(!art) return;
+  const detail = art.querySelector('.detail');
+  const btn    = art.querySelector('.expand-btn');
+  const toggle = art.querySelector('.card-main');
+  const isOpen = openCards.has(id);
+  detail.classList.toggle('open', isOpen);
+  btn.classList.toggle('open', isOpen);
+  btn.innerHTML = '<svg viewBox="0 0 12 12"><polyline points="2,4 6,8 10,4"/></svg>'+(isOpen?'Hide details':'View alt text &amp; details');
+  toggle.setAttribute('aria-expanded', isOpen);
+}
+
+function getFiltered() {
+  const q      = document.getElementById('search').value.trim().toLowerCase();
+  const period = document.getElementById('filterPeriod').value;
+  const pat    = document.getElementById('filterPattern').value;
+  const sort   = document.getElementById('sortBy').value;
+  let works = WORKS.slice();
+  if(q)      works = works.filter(w => searchable(w).includes(q));
+  if(period) works = works.filter(w => w.period === period);
+  if(pat !== '') works = works.filter(w => w.patterns[+pat] >= 2);
+  works.sort((a,b) => sort==='title' ? a.title.localeCompare(b.title) : a.sortYear - b.sortYear);
+  return { works, q };
+}
+
+function update() { const {works,q} = getFiltered(); render(works,q); }
+
+['search','filterPeriod','filterPattern','sortBy'].forEach(id =>
+  document.getElementById(id).addEventListener('input', update)
+);
+document.getElementById('search').addEventListener('keydown', e => {
+  if(e.key==='Escape') { document.getElementById('search').value=''; update(); }
+});
+
+update();
+</script>
+</body>
+</html>

@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+:root { color-scheme: light; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #fff; color: #1a1a1a; padding: 1rem 1rem 1.5rem; }
+h1 { font-size: 14px; font-weight: 500; color: #1a1a1a; margin-bottom: 3px; }
+.subtitle { font-size: 12px; color: #888; margin-bottom: 0.75rem; line-height: 1.5; }
+.svg-wrap { position: relative; }
+svg { width: 100%; height: auto; display: block; }
+.work-node { cursor: pointer; }
+.work-node circle { transition: r 0.15s ease; }
+.pattern-vertex { cursor: pointer; }
+.tooltip {
+  position: absolute;
+  background: #fff;
+  border: 0.5px solid #ddd;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 12px;
+  pointer-events: none;
+  max-width: 215px;
+  display: none;
+  z-index: 10;
+}
+.tt { font-weight: 500; font-size: 13px; margin-bottom: 3px; color: #1a1a1a; }
+.td { color: #999; font-size: 11px; margin-bottom: 8px; }
+.t-bar-row { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+.t-bar-row span { font-size: 11px; color: #666; width: 62px; flex-shrink: 0; }
+.t-bar-track { flex: 1; background: #f0f0f0; border-radius: 2px; height: 4px; }
+.t-bar-fill { height: 4px; border-radius: 2px; transition: width 0.2s; }
+.tn { font-size: 11px; color: #777; margin-top: 7px; line-height: 1.45; border-top: 0.5px solid #eee; padding-top: 7px; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 0.6rem; }
+.li { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #555; }
+.ld { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.hint { font-size: 11px; color: #bbb; margin-top: 0.5rem; }
+.dimmed { opacity: 0.12; transition: opacity 0.2s; }
+</style>
+</head>
+<body>
+
+<h1>Eleven works by Leonardo da Vinci — mapped by three recurring patterns</h1>
+<p class="subtitle">Position within the triangle reflects strength of each pattern. Click a vertex to filter. Hover a work to inspect.</p>
+
+<div class="svg-wrap">
+<svg id="c" viewBox="0 0 560 490">
+  <polygon points="280,50 60,425 500,425" fill="#f9f8f5" stroke="#d4d2cc" stroke-width="0.75"/>
+  <g id="lines"></g>
+  <g id="nodes"></g>
+  <g id="verts"></g>
+</svg>
+<div class="tooltip" id="tip"></div>
+</div>
+
+<div class="legend" id="leg"></div>
+<p class="hint" id="hint">Click a pattern vertex (S / G / L) to highlight works that strongly embody it</p>
+
+<script>
+const PATS = [
+  { id:'sfumato',   x:280, y:50,  label:['Sfumato as','psychology'], abbr:'S', color:'#7F77DD' },
+  { id:'gesture',   x:60,  y:425, label:['Directive','gesture'],     abbr:'G', color:'#BA7517' },
+  { id:'landscape', x:500, y:425, label:['Landscape as','extension'], abbr:'L', color:'#1D9E75' }
+];
+
+const PERIODS = [
+  { id:'early',  label:'Early Florentine (1472–82)',       color:'#C57A3C' },
+  { id:'milan1', label:'First Milan period (1482–99)',      color:'#4A7BAF' },
+  { id:'trans',  label:'Transitional / return (1499–1510)', color:'#5A9E6B' },
+  { id:'late',   label:'Late period (1510–19)',             color:'#8B6BAF' }
+];
+
+const WORKS = [
+  { id:'annunciation', name:'Annunciation',          year:'c. 1472–75', medium:'Oil on panel',       period:'early',  s:[1,2,2], jx:0,   jy:0,
+    lx:0,  ly:17, la:'middle',
+    note:"Angel's gesture and Tuscan landscape share equal weight — the divine is embedded in the natural world." },
+  { id:'vitruvian',    name:'Vitruvian Man',          year:'c. 1490',    medium:'Ink on paper',       period:'milan1', s:[0,0,0], jx:-35, jy:10,
+    lx:12, ly:0,  la:'start',
+    note:"Scientific study — embodies none of the three patterns. Shown near centroid as a structural outlier." },
+  { id:'salvator',     name:'Salvator Mundi',         year:'c. 1499–1510',medium:'Oil on walnut',     period:'trans',  s:[2,2,1], jx:0,   jy:0,
+    lx:-12,ly:-13,la:'end',
+    note:"Sfumato renders the face ineffable; blessing hand is the period's most explicit directive gesture." },
+  { id:'lastsup',      name:'Last Supper',            year:'c. 1495–98', medium:'Tempera on plaster', period:'milan1', s:[1,1,1], jx:25,  jy:20,
+    lx:12, ly:0,  la:'start',
+    note:"Balanced across all three at moderate intensity — sfumato in faces, gestures throughout, window-landscape as frame." },
+  { id:'selfport',     name:'Self-Portrait',          year:'c. 1510–15', medium:'Red chalk',          period:'late',   s:[3,0,0], jx:0,   jy:30,
+    lx:12, ly:0,  la:'start',
+    note:"Pure sfumato. Chalk dissolves contour into age — no gesture, no landscape, only atmospheric tone." },
+  { id:'madonna',      name:'Madonna w/ Carnation',   year:'c. 1478–80', medium:'Oil on panel',       period:'early',  s:[1,1,2], jx:0,   jy:0,
+    lx:12, ly:0,  la:'start',
+    note:"Arched windows as proto-landscape; the carnation gesture foreshadows later symbolic hand motifs." },
+  { id:'ginevra',      name:'Ginevra de’ Benci', year:'c. 1474–78', medium:'Oil on panel',       period:'early',  s:[2,0,2], jx:-28, jy:-16,
+    lx:-12,ly:-12,la:'end',
+    note:"Juniper backdrop actively amplifies the sitter's internalized mood — an early test of landscape-as-psychology." },
+  { id:'ermine',       name:'Lady with an Ermine',    year:'c. 1489–90', medium:'Oil on walnut',      period:'milan1', s:[2,0,1], jx:0,   jy:0,
+    lx:12, ly:-12,la:'start',
+    note:"Flat dark void behind the figure reads as psychological space; sfumato models the skin and animal." },
+  { id:'johnbap',      name:'St John the Baptist',    year:'c. 1513–16', medium:'Oil on walnut',      period:'late',   s:[3,3,3], jx:5,   jy:-14,
+    lx:12, ly:0,  la:'start',
+    note:"All three patterns at maximum — sfumato, canonical upward-pointing finger, absolute darkness as landscape." },
+  { id:'burlington',   name:'Burlington Cartoon',     year:'c. 1499–1500',medium:'Charcoal on paper', period:'trans',  s:[1,2,0], jx:12,  jy:0,
+    lx:-12,ly:-12,la:'end',
+    note:"Gesture-dominant preparatory work; no landscape — the drama is entirely in the figures' interrelation." },
+  { id:'mona',         name:'Mona Lisa',              year:'c. 1503–19', medium:'Oil on poplar',      period:'trans',  s:[3,0,3], jx:4,   jy:6,
+    lx:12, ly:0,  la:'start',
+    note:"Definitive sfumato + landscape pairing. The absence of any directive gesture is itself meaningful." }
+];
+
+const periodColor = {};
+PERIODS.forEach(p => periodColor[p.id] = p.color);
+
+function bary(w) {
+  const sum = w.s[0]+w.s[1]+w.s[2];
+  const cx = (PATS[0].x+PATS[1].x+PATS[2].x)/3;
+  const cy = (PATS[0].y+PATS[1].y+PATS[2].y)/3;
+  if(sum === 0) return { x: cx+w.jx, y: cy+w.jy };
+  return {
+    x: (w.s[0]*PATS[0].x + w.s[1]*PATS[1].x + w.s[2]*PATS[2].x)/sum + w.jx,
+    y: (w.s[0]*PATS[0].y + w.s[1]*PATS[1].y + w.s[2]*PATS[2].y)/sum + w.jy
+  };
+}
+
+WORKS.forEach(w => { const p = bary(w); w.x = p.x; w.y = p.y; });
+
+const svgEl   = document.getElementById('c');
+const linesG  = document.getElementById('lines');
+const nodesG  = document.getElementById('nodes');
+const vertsG  = document.getElementById('verts');
+const tip     = document.getElementById('tip');
+
+WORKS.forEach(w => {
+  PATS.forEach((pat, pi) => {
+    if(!w.s[pi]) return;
+    const el = document.createElementNS('http://www.w3.org/2000/svg','line');
+    el.setAttribute('x1', w.x); el.setAttribute('y1', w.y);
+    el.setAttribute('x2', pat.x); el.setAttribute('y2', pat.y);
+    el.setAttribute('stroke', pat.color);
+    el.setAttribute('stroke-width', w.s[pi] * 0.65);
+    el.setAttribute('stroke-opacity', 0.1);
+    el.setAttribute('stroke-linecap','round');
+    el.dataset.wid = w.id;
+    el.dataset.pid = pat.id;
+    linesG.appendChild(el);
+  });
+});
+
+WORKS.forEach(w => {
+  const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+  g.classList.add('work-node');
+  g.dataset.wid = w.id;
+
+  const c = document.createElementNS('http://www.w3.org/2000/svg','circle');
+  c.setAttribute('cx', w.x); c.setAttribute('cy', w.y); c.setAttribute('r', 7);
+  c.setAttribute('fill', periodColor[w.period]);
+  c.setAttribute('stroke','#fff'); c.setAttribute('stroke-width','1.5');
+
+  const t = document.createElementNS('http://www.w3.org/2000/svg','text');
+  t.setAttribute('x', w.x + w.lx);
+  t.setAttribute('y', w.y + w.ly);
+  t.setAttribute('text-anchor', w.la);
+  t.setAttribute('dominant-baseline', w.ly > 4 ? 'hanging' : w.ly < -4 ? 'auto' : 'central');
+  t.setAttribute('fill','#444');
+  t.setAttribute('font-size','10');
+  t.setAttribute('font-family','-apple-system, BlinkMacSystemFont, sans-serif');
+  t.setAttribute('pointer-events','none');
+  t.textContent = w.name;
+
+  g.appendChild(c); g.appendChild(t); nodesG.appendChild(g);
+
+  g.addEventListener('mouseenter', () => {
+    const svgRect  = svgEl.getBoundingClientRect();
+    const wrapRect = svgEl.parentElement.getBoundingClientRect();
+    const sx = svgRect.width / 560;
+    const sy = svgRect.height / 490;
+    const tx = w.x * sx + (svgRect.left - wrapRect.left);
+    const ty = w.y * sy + (svgRect.top  - wrapRect.top);
+
+    tip.innerHTML =
+      '<div class="tt">'+w.name+'</div>' +
+      '<div class="td">'+w.year+' &middot; '+w.medium+'</div>' +
+      PATS.map((p,i) =>
+        '<div class="t-bar-row"><span>'+p.label[0]+'</span>' +
+        '<div class="t-bar-track"><div class="t-bar-fill" style="width:'+Math.round(w.s[i]/3*100)+'%;background:'+p.color+'"></div></div></div>'
+      ).join('') +
+      '<div class="tn">'+w.note+'</div>';
+
+    const maxLeft = svgEl.parentElement.offsetWidth - 228;
+    tip.style.left = Math.min(tx + 14, maxLeft) + 'px';
+    tip.style.top  = Math.max(ty - 16, 0) + 'px';
+    tip.style.display = 'block';
+  });
+  g.addEventListener('mouseleave', () => tip.style.display = 'none');
+});
+
+let activePat = null;
+
+PATS.forEach((pat, pi) => {
+  const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+  g.classList.add('pattern-vertex');
+
+  const bg = document.createElementNS('http://www.w3.org/2000/svg','circle');
+  bg.setAttribute('cx', pat.x); bg.setAttribute('cy', pat.y); bg.setAttribute('r', 20);
+  bg.setAttribute('fill', pat.color); bg.setAttribute('fill-opacity','0.1');
+  bg.setAttribute('stroke', pat.color); bg.setAttribute('stroke-width','1');
+
+  const ltr = document.createElementNS('http://www.w3.org/2000/svg','text');
+  ltr.setAttribute('x', pat.x); ltr.setAttribute('y', pat.y);
+  ltr.setAttribute('text-anchor','middle'); ltr.setAttribute('dominant-baseline','central');
+  ltr.setAttribute('fill', pat.color); ltr.setAttribute('font-size','13'); ltr.setAttribute('font-weight','500');
+  ltr.setAttribute('font-family','-apple-system, sans-serif');
+  ltr.setAttribute('pointer-events','none');
+  ltr.textContent = pat.abbr;
+
+  const isTop  = pat.id === 'sfumato';
+  const isLeft = pat.id === 'gesture';
+  const anchor = isLeft ? 'start' : pat.id === 'landscape' ? 'end' : 'middle';
+  const baseY  = isTop ? pat.y - 34 : pat.y + 30;
+  const baseX  = isLeft ? pat.x + 28 : pat.id === 'landscape' ? pat.x - 28 : pat.x;
+
+  pat.label.forEach((line, li) => {
+    const tl = document.createElementNS('http://www.w3.org/2000/svg','text');
+    tl.setAttribute('x', baseX);
+    tl.setAttribute('y', baseY + li * 13);
+    tl.setAttribute('text-anchor', anchor);
+    tl.setAttribute('dominant-baseline', isTop ? 'auto' : 'hanging');
+    tl.setAttribute('fill', pat.color);
+    tl.setAttribute('font-size','11'); tl.setAttribute('font-weight','500');
+    tl.setAttribute('font-family','-apple-system, sans-serif');
+    tl.setAttribute('pointer-events','none');
+    tl.textContent = line;
+    g.appendChild(tl);
+  });
+
+  g.appendChild(bg); g.appendChild(ltr); vertsG.appendChild(g);
+
+  bg.addEventListener('click', () => {
+    if(activePat === pat.id) {
+      activePat = null;
+      document.querySelectorAll('.work-node').forEach(n => n.classList.remove('dimmed'));
+      document.querySelectorAll('line[data-wid]').forEach(l => l.setAttribute('stroke-opacity','0.1'));
+      document.getElementById('hint').textContent = 'Click a pattern vertex (S / G / L) to highlight works that strongly embody it';
+    } else {
+      activePat = pat.id;
+      document.querySelectorAll('.work-node').forEach(n => {
+        const w = WORKS.find(w => w.id === n.dataset.wid);
+        n.classList.toggle('dimmed', w.s[pi] < 2);
+      });
+      document.querySelectorAll('line[data-wid]').forEach(l => {
+        const w  = WORKS.find(w => w.id === l.dataset.wid);
+        const lp = l.dataset.pid;
+        const wi = PATS.findIndex(p => p.id === lp);
+        if(lp === pat.id && w.s[pi] >= 2) l.setAttribute('stroke-opacity','0.55');
+        else l.setAttribute('stroke-opacity','0.04');
+      });
+      const labels = { sfumato:'Sfumato as psychology', gesture:'Directive gesture', landscape:'Landscape as extension' };
+      const count  = WORKS.filter(w => w.s[pi] >= 2).length;
+      document.getElementById('hint').textContent = labels[pat.id]+': '+count+' works score 2 or higher. Click again to reset.';
+    }
+  });
+});
+
+const legEl = document.getElementById('leg');
+PERIODS.forEach(p => {
+  const d = document.createElement('div');
+  d.className = 'li';
+  d.innerHTML = '<div class="ld" style="background:'+p.color+'"></div><span>'+p.label+'</span>';
+  legEl.appendChild(d);
+});
+</script>
+</body>
+</html>
